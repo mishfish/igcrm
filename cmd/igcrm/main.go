@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"igcrm/internal/config"
+	"igcrm/internal/directusauth"
 	"igcrm/internal/extract"
 	"igcrm/internal/ig"
 	"igcrm/internal/jobs"
@@ -115,6 +116,11 @@ func serve(ctx context.Context, cfg config.Config, st *store.Store, igc *ig.Clie
 		}
 		mux.HandleFunc("POST /orders/{id}/ttn", shippingHandler.CreateTTN)
 		mux.HandleFunc("DELETE /orders/{id}/ttn", shippingHandler.DeleteTTN)
+		// Ті самі дії для мобільного застосунку: Caddy пробрасує /api/* назовні,
+		// тому тут обов'язкова перевірка токена Directus (внутрішні ручки вище — без неї).
+		auth := &directusauth.Middleware{BaseURL: cfg.DirectusInternalURL, Client: &http.Client{Timeout: 5 * time.Second}, Log: log}
+		mux.HandleFunc("POST /api/orders/{id}/ttn", auth.Wrap(shippingHandler.CreateTTN))
+		mux.HandleFunc("DELETE /api/orders/{id}/ttn", auth.Wrap(shippingHandler.DeleteTTN))
 		log.Info("nova poshta ttn enabled", "sender_city", cfg.NPSenderCity, "sender_warehouse", cfg.NPSenderWarehouseNo)
 	} else {
 		log.Warn("nova poshta ttn disabled: задай NP_API_KEY")

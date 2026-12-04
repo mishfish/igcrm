@@ -213,6 +213,22 @@ Same `TG_BOT_TOKEN` as the alerts above (create via @BotFather if you haven't), 
 Security model: a message or button press from any Telegram user not in `TG_ALLOWED_USER_IDS`
 is silently ignored (no reply at all), and every action the bot takes is logged in `bot_actions`.
 
+## Mobile app: Nova Poshta TTN over `/api` (optional)
+
+The Android client (separate project) creates and cancels TTNs through the same `shipping.Service` the
+Telegram bot uses, so the Nova Poshta key never leaves the server:
+
+- `POST /api/orders/{id}/ttn` `{"weight": 1.2, "declared_value": 1500}` → `{"ttn": "…"}`
+  (`declared_value` is optional, defaults to the order amount);
+- `DELETE /api/orders/{id}/ttn` cancels it while the parcel is not yet at the branch.
+
+Caddy forwards `/api/*` to igcrm, and every call must carry `Authorization: Bearer <Directus access token>`.
+igcrm validates it against Directus `GET /users/me` over the internal network (`DIRECTUS_INTERNAL_URL`,
+default `http://directus:8055`), so any user who can log into Directus can create a TTN. Calls are logged with
+the Directus user's email. Weight is capped at 1000 kg and the declared value at 1,000,000 UAH, the same limits
+the bot uses. The internal `/orders/{id}/ttn` routes, used by the Directus Manual Flow, are still not exposed
+through Caddy. Needs `NP_API_KEY`: without it the routes aren't registered and the app gets 404.
+
 ## Maintenance
 
 - **Backups**: `scripts/backup.sh` in cron (the line is inside the file) + an offsite copy

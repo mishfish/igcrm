@@ -34,6 +34,8 @@ type Config struct {
 	// Telegram-бот: інтерактивне керування (опційно — без TG_ALLOWED_USER_IDS бот вимкнений)
 	TGAllowedUserIDs  string // CSV, парситься tgbot.ParseAllowlist
 	DirectusPublicURL string // для кнопки "Відкрити в Directus"; без неї кнопка просто не додається
+	// Внутрішня адреса Directus (docker-мережа): нею /api/* перевіряють токен мобільного застосунку
+	DirectusInternalURL string
 
 	// Нова Пошта: створення ТТН (опційно — без ключа кнопка в Directus повертає помилку)
 	NPAPIKey            string
@@ -61,6 +63,7 @@ func Load() (Config, error) {
 		TGChatID:            os.Getenv("TG_CHAT_ID"),
 		TGAllowedUserIDs:    os.Getenv("TG_ALLOWED_USER_IDS"),
 		DirectusPublicURL:   strings.TrimRight(os.Getenv("DIRECTUS_PUBLIC_URL"), "/"),
+		DirectusInternalURL: strings.TrimRight(env("DIRECTUS_INTERNAL_URL", "http://directus:8055"), "/"),
 		NPAPIKey:            os.Getenv("NP_API_KEY"),
 		NPSenderCity:        env("NP_SENDER_CITY", "Одеса"),
 		NPSenderWarehouseNo: env("NP_SENDER_WAREHOUSE_NO", "143"),

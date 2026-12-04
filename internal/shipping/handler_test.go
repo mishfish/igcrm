@@ -132,3 +132,25 @@ func TestHandler_DeleteNoTTNReturns400(t *testing.T) {
 		t.Fatalf("expected 400, got %d: %s", rec.Code, rec.Body.String())
 	}
 }
+
+func TestHandler_RejectsOutOfRangeInput(t *testing.T) {
+	cases := map[string]string{
+		"huge weight":         `{"weight": 1e9}`,
+		"negative value":      `{"weight": 1, "declared_value": -5}`,
+		"huge declared value": `{"weight": 1, "declared_value": 2000000}`,
+		"overflowing number":  `{"weight": 1e400}`,
+	}
+	for name, body := range cases {
+		t.Run(name, func(t *testing.T) {
+			nc := &fakeNP{ttn: "20450000000001"}
+			h := newTestHandler(&Service{Store: &fakeStore{order: baseOrder()}, NP: nc, SenderCity: "Одеса", SenderWarehouseNo: "143"})
+			rec := doRequest(t, h, "/orders/42/ttn", body)
+			if rec.Code != http.StatusBadRequest {
+				t.Fatalf("expected 400, got %d: %s", rec.Code, rec.Body.String())
+			}
+			if nc.called {
+				t.Fatal("Nova Poshta must not be called for invalid input")
+			}
+		})
+	}
+}

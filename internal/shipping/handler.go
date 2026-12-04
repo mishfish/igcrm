@@ -15,6 +15,11 @@ type Handler struct {
 	Log     *slog.Logger
 }
 
+const (
+	maxWeightKg         = 1000.0
+	maxDeclaredValueUAH = 1000000.0
+)
+
 type createTTNRequest struct {
 	Weight        float64 `json:"weight"`
 	DeclaredValue float64 `json:"declared_value"`
@@ -35,6 +40,16 @@ func (h *Handler) CreateTTN(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.Weight <= 0 {
 		writeError(w, http.StatusBadRequest, "вага має бути більшою за нуль")
+		return
+	}
+	// Ті самі межі, що й у Telegram-бота: ручка доступна ззовні через /api/*.
+	// NaN/Inf у JSON не закодувати, а 1e400 падає ще на Decode.
+	if req.Weight > maxWeightKg {
+		writeError(w, http.StatusBadRequest, "вага завелика (максимум 1000 кг)")
+		return
+	}
+	if req.DeclaredValue < 0 || req.DeclaredValue > maxDeclaredValueUAH {
+		writeError(w, http.StatusBadRequest, "оголошена вартість поза межами 0–1 000 000 грн")
 		return
 	}
 
